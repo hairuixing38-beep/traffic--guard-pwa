@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="隐私优先的 Wi-Fi 与移动数据流量估算工具">
+  <link rel="manifest" href="./manifest.json">
+  <title>流量卫士 · Traffic Guard</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#141f31;--panel2:#1b2940;--text:#f4f7fb;--muted:#9eacc0;--line:#2b3a52;--cyan:#56d6d0;--blue:#76a9ff;--orange:#ffbd69;--red:#ff7777}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#203d59 0%,transparent 60%),var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom))}
+    main{max-width:620px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;padding:24px 2px 18px}.brand{font-size:22px;font-weight:800;letter-spacing:.3px}.sub{color:var(--muted);font-size:12px;margin-top:5px}.pill{font-size:11px;color:var(--cyan);border:1px solid #2a7778;border-radius:20px;padding:6px 10px}
+    .card{background:linear-gradient(145deg,#19283d,#121c2d);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 12px 30px #0002}.hero{padding:22px}.label{color:var(--muted);font-size:13px}.total{font-size:42px;font-weight:800;letter-spacing:-1.5px;margin:7px 0 3px}.unit{font-size:15px;color:var(--muted);font-weight:500}.meter{height:9px;background:#29364a;border-radius:10px;overflow:hidden;margin:16px 0 8px}.meter>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--blue));border-radius:10px}.between{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#101a2a;border:1px solid var(--line);border-radius:15px;padding:14px}.stat strong{display:block;font-size:21px;margin-top:7px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}.wifi{background:var(--cyan)}.cell{background:var(--blue)}.up{background:var(--orange)}.down{background:#a98bff}
+    h2{font-size:16px;margin:0 0 14px}.row{display:flex;gap:10px}.field{flex:1;min-width:0}label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px}input,select{width:100%;background:#0c1625;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px;font-size:15px;outline:none}input:focus,select:focus{border-color:var(--cyan)}button{border:0;border-radius:12px;padding:12px 15px;background:var(--cyan);color:#062323;font-weight:750;font-size:14px;cursor:pointer}.primary{width:100%;margin-top:12px}.secondary{background:#24364d;color:var(--text);border:1px solid var(--line)}.quick{display:flex;gap:8px;margin-top:10px}.quick button{flex:1}.notice{font-size:12px;line-height:1.6;color:#c6d3e4;background:#1b2b3d;border:1px solid #38516b;border-radius:13px;padding:12px}.warning{color:#ffd59b}.history{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.history:last-child{border:0}.history small{display:block;color:var(--muted);margin-top:4px}.amount{white-space:nowrap;font-weight:700}.empty{color:var(--muted);text-align:center;padding:15px}.foot{color:#718198;text-align:center;font-size:11px;padding:16px}
+    @media(min-width:520px){body{padding-left:24px;padding-right:24px}.total{font-size:50px}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top"><div><div class="brand">🛡️ 流量卫士</div><div class="sub">Traffic Guard · 轻量流量账本</div></div><span class="pill">本地隐私模式</span></header>
+  <section class="card hero">
+    <div class="label">本月累计估算流量</div><div class="total" id="total">0 <span class="unit">MB</span></div>
+    <div class="meter"><i id="budgetBar"></i></div>
+    <div class="between"><span id="budgetText">月度预算：10 GB</span><span id="percent">0%</span></div>
+  </section>
+  <section class="stats">
+    <div class="stat"><div class="label"><span class="dot wifi"></span>Wi-Fi</div><strong id="wifi">0 MB</strong></div>
+    <div class="stat"><div class="label"><span class="dot cell"></span>移动数据</div><strong id="cell">0 MB</strong></div>
+    <div class="stat"><div class="label"><span class="dot up"></span>上传估算</div><strong id="upload">0 MB</strong></div>
+    <div class="stat"><div class="label"><span class="dot down"></span>下载估算</div><strong id="download">0 MB</strong></div>
+  </section>
+  <section class="card">
+    <h2>＋ 记录一笔流量</h2>
+    <div class="row">
+      <div class="field"><label for="network">网络类型</label><select id="network"><option value="wifi">Wi-Fi</option><option value="cell">移动数据</option></select></div>
+      <div class="field"><label for="direction">流量方向</label><select id="direction"><option value="download">下载</option><option value="upload">上传</option></select></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="field"><label for="amount">流量数值（MB）</label><input id="amount" type="number" min="0.1" step="0.1" placeholder="例如 50"></div>
+      <div class="field"><label for="note">备注（选填）</label><input id="note" maxlength="40" placeholder="例如：视频通话"></div>
+    </div>
+    <button class="primary" id="add">保存记录</button>
+    <div class="quick"><button class="secondary" data-quick="50">＋50 MB</button><button class="secondary" data-quick="100">＋100 MB</button><button class="secondary" data-quick="500">＋500 MB</button></div>
+  </section>
+  <section class="card">
+    <h2>⚙️ 月度预算</h2>
+    <div class="row"><div class="field"><label for="budget">每月预算（GB）</label><input id="budget" type="number" min="0.1" step="0.5" value="10"></div><div style="display:flex;align-items:end"><button id="saveBudget">保存预算</button></div></div>
+    <p class="label" style="line-height:1.6;margin-bottom:0">达到 80% 和 100% 时，在打开应用查看数据时提示。此版本不提供系统级推送提醒。</p>
+  </section>
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">最近记录</h2><button class="secondary" id="export">导出 CSV</button></div>
+    <div id="history"><div class="empty">还没有记录，添加第一笔吧。</div></div>
+    <button class="secondary" id="clear" style="width:100%;margin-top:10px">清空本机记录</button>
+  </section>
+  <div class="notice"><strong class="warning">重要说明：</strong>iPhone 的 Safari / PWA 无法读取设备系统级 Wi-Fi 和蜂窝网络总流量，也无法保证应用关闭后持续后台统计。因此这里采用手动录入和本应用内估算，不会冒充系统级后台监控。数据只保存在本机浏览器。</div>
+  <div class="foot">Traffic Guard · 数据仅保存在此设备的浏览器中</div>
+</main>
+<script>
+(()=>{
+ const KEY='traffic-guard-v1', $=id=>document.getElementById(id);
+ let state={records:[],budget:10};
+ try{state={...state,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+ const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+ const mb=n=>n>=1024?(n/1024).toFixed(2)+' GB':n.toFixed(1)+' MB';
+ const monthKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
+ function render(){
+  const now=monthKey(Date.now()), rows=state.records.filter(x=>monthKey(x.time)===now);
+  const sum=(fn)=>rows.filter(fn).reduce((a,x)=>a+x.amount,0);
+  const total=sum(()=>true), wifi=sum(x=>x.network==='wifi'),cell=sum(x=>x.network==='cell'),up=sum(x=>x.direction==='upload'),down=sum(x=>x.direction==='download');
+  const budget=Math.max(.1,Number(state.budget)||10),limit=budget*1024,pct=total/limit*100;
+  $('total').innerHTML=mb(total).replace(' ',' <span class="unit">')+'</span>';
+  $('wifi').textContent=mb(wifi);$('cell').textContent=mb(cell);$('upload').textContent=mb(up);$('download').textContent=mb(down);
+  $('budgetText').textContent='月度预算：'+budget+' GB';$('percent').textContent=pct.toFixed(1)+'%';$('budgetBar').style.width=Math.min(100,pct)+'%';
+  $('budgetBar').style.background=pct>=100?'#ff7777':pct>=80?'#ffbd69':'linear-gradient(90deg,#56d6d0,#76a9ff)';
+  $('history').innerHTML=state.records.slice().reverse().slice(0,12).map(x=>'<div class="history"><div><strong>'+ (x.network==='wifi'?'Wi-Fi':'移动数据')+' · '+(x.direction==='upload'?'上传':'下载')+'</strong><small>'+new Date(x.time).toLocaleString()+(x.note?' · '+escapeHtml(x.note):'')+'</small></div><div class="amount">'+mb(x.amount)+'</div></div>').join('')||'<div class="empty">还没有记录，添加第一笔吧。</div>';
+  if(pct>=100 && !sessionStorage.getItem('alert100')){alert('本月估算流量已达到预算的 '+pct.toFixed(0)+'%');sessionStorage.setItem('alert100','1')}
+  else if(pct>=80 && !sessionStorage.getItem('alert80')){alert('提醒：本月估算流量已达到预算的 '+pct.toFixed(0)+'%');sessionStorage.setItem('alert80','1')}
+ }
+ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ function add(amount){
+  const v=Number(amount??$('amount').value);if(!Number.isFinite(v)||v<=0){alert('请输入大于 0 的流量数值（MB）');return}
+  state.records.push({network:$('network').value,direction:$('direction').value,amount:v,note:$('note').value.trim(),time:Date.now()});
+  save();$('amount').value='';$('note').value='';render();
+ }
+ $('add').addEventListener('click',()=>add());
+ document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click',()=>add(b.dataset.quick)));
+ $('saveBudget').addEventListener('click',()=>{const v=Number($('budget').value);if(v>0){state.budget=v;save();render();alert('预算已保存')}});$('budget').value=state.budget;
+ $('clear').addEventListener('click',()=>{if(confirm('确定清空本机保存的全部流量记录吗？此操作无法撤销。')){state.records=[];save();render()}});
+ $('export').addEventListener('click',()=>{const lines=[['时间','网络','方向','MB','备注'],...state.records.map(x=>[new Date(x.time).toISOString(),x.network==='wifi'?'Wi-Fi':'移动数据',x.direction==='upload'?'上传':'下载',x.amount,x.note])];const csv='\ufeff'+lines.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='traffic-guard.csv';a.click();URL.revokeObjectURL(a.href)});
+ render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
