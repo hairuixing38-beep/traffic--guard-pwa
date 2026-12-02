@@ -32,6 +32,15 @@
     <div class="stat"><div class="label"><span class="dot down"></span>下载估算</div><strong id="download">0 MB</strong></div>
   </section>
   <section class="card">
+    <h2>📶 网络诊断</h2>
+    <div class="notice">轻量延迟测试会向 Google 公共连通性检测地址发送少量请求，不读取你的浏览内容。测试结果受服务器位置、网络路由和手机状态影响，不等同于运营商承诺速度。</div>
+    <div class="row" style="margin-top:12px">
+      <button id="latencyTest" style="flex:1">测网络延迟</button>
+      <a href="https://speed.cloudflare.com/" target="_blank" rel="noopener noreferrer" style="flex:1;text-decoration:none"><button class="secondary" style="width:100%">完整测速 ↗</button></a>
+    </div>
+    <div id="latencyResult" class="label" style="margin-top:12px;line-height:1.7">尚未测试。完整测速会打开 Cloudflare 测速页面，可查看下载、上传和延迟。</div>
+  </section>
+  <section class="card">
     <h2>＋ 记录一笔流量</h2>
     <div class="row">
       <div class="field"><label for="network">网络类型</label><select id="network"><option value="wifi">Wi-Fi</option><option value="cell">移动数据</option></select></div>
@@ -84,6 +93,22 @@
   state.records.push({network:$('network').value,direction:$('direction').value,amount:v,note:$('note').value.trim(),time:Date.now()});
   save();$('amount').value='';$('note').value='';render();
  }
+ const latencyButton=$('latencyTest'),latencyResult=$('latencyResult');
+ latencyButton.addEventListener('click',async()=>{
+  latencyButton.disabled=true;latencyButton.textContent='测试中…';latencyResult.textContent='正在测量网络响应，请稍候…';
+  const samples=[];
+  try{
+   for(let i=0;i<5;i++){
+    const start=performance.now();
+    await fetch('https://www.gstatic.com/generate_204?traffic_guard='+Date.now()+'_'+i,{method:'GET',mode:'no-cors',cache:'no-store'});
+    samples.push(performance.now()-start);
+   }
+   const sorted=samples.slice().sort((a,b)=>a-b),median=sorted[2],avg=samples.reduce((a,b)=>a+b,0)/samples.length;
+   const quality=median<80?'响应很快':median<180?'响应正常':median<350?'响应偏慢':'响应较慢';
+   latencyResult.textContent='测试完成：中位响应 '+Math.round(median)+' ms · 平均 '+Math.round(avg)+' ms · '+quality+'。这是网页请求往返时间，不是 ICMP Ping。';
+  }catch(e){latencyResult.textContent='测试失败：当前网络可能拦截了测试地址，请稍后重试，或使用“完整测速”。';}
+  finally{latencyButton.disabled=false;latencyButton.textContent='重新测试延迟';}
+ });
  $('add').addEventListener('click',()=>add());
  document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click',()=>add(b.dataset.quick)));
  $('saveBudget').addEventListener('click',()=>{const v=Number($('budget').value);if(v>0){state.budget=v;save();render();alert('预算已保存')}});$('budget').value=state.budget;
