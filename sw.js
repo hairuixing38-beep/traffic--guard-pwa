@@ -1,4 +1,4 @@
-const CACHE = 'traffic-guard-v1';
+const CACHE = 'traffic-guard-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
