@@ -1,0 +1,12 @@
+{
+  "name": "流量卫士 Traffic Guard",
+  "short_name": "流量卫士",
+  "description": "隐私优先的 Wi-Fi 与移动数据流量估算工具",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "icons": []
+}
