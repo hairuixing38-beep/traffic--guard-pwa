@@ -18,3 +18,7 @@ Automatic VPN provider switching, provider speed tests, and free VPN service int
 ## Run locally
 Serve this directory over HTTPS (or localhost) and open it in Safari. Use Share -> Add to Home Screen to install.
 
+
+## Development plan
+
+See [ROADMAP.md](ROADMAP.md) for the phased plan for browser diagnostics, native iOS traffic measurement, vetted VPN integrations, and automatic provider selection.
