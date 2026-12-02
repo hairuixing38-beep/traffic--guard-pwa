@@ -38,7 +38,7 @@
       <button id="latencyTest" style="flex:1">测网络延迟</button>
       <a href="https://speed.cloudflare.com/" target="_blank" rel="noopener noreferrer" style="flex:1;text-decoration:none"><button class="secondary" style="width:100%">完整测速 ↗</button></a>
     </div>
-    <div id="latencyResult" class="label" style="margin-top:12px;line-height:1.7">尚未测试。完整测速会打开 Cloudflare 测速页面，可查看下载、上传和延迟。</div>
+    <div id="latencyResult" class="label" style="margin-top:12px;line-height:1.7">尚未测试。完整测速会打开 Cloudflare 测速页面，可查看下载、上传和延迟。</div><div id="qualityHistory" style="margin-top:12px"></div>
   </section>
   <section class="card">
     <h2>＋ 记录一笔流量</h2>
@@ -69,7 +69,7 @@
 <script>
 (()=>{
  const KEY='traffic-guard-v1', $=id=>document.getElementById(id);
- let state={records:[],budget:10};
+ let state={records:[],budget:10,tests:[]};
  try{state={...state,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
  const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
  const mb=n=>n>=1024?(n/1024).toFixed(2)+' GB':n.toFixed(1)+' MB';
@@ -83,6 +83,7 @@
   $('wifi').textContent=mb(wifi);$('cell').textContent=mb(cell);$('upload').textContent=mb(up);$('download').textContent=mb(down);
   $('budgetText').textContent='月度预算：'+budget+' GB';$('percent').textContent=pct.toFixed(1)+'%';$('budgetBar').style.width=Math.min(100,pct)+'%';
   $('budgetBar').style.background=pct>=100?'#ff7777':pct>=80?'#ffbd69':'linear-gradient(90deg,#56d6d0,#76a9ff)';
+  $('qualityHistory').innerHTML=state.tests.length?'<div class="label" style="margin-bottom:8px">最近延迟测试（本机保存）</div>'+state.tests.slice().reverse().slice(0,5).map(t=>'<div class="history"><div><strong>'+t.score+' · '+t.median+' ms</strong><small>'+new Date(t.time).toLocaleString()+' · '+t.avg+' ms 平均</small></div><div class="amount">网页响应</div></div>').join(''):'<div class="label" style="margin-top:10px">完成测试后，这里会保存最近 5 次结果。</div>';
   $('history').innerHTML=state.records.slice().reverse().slice(0,12).map(x=>'<div class="history"><div><strong>'+ (x.network==='wifi'?'Wi-Fi':'移动数据')+' · '+(x.direction==='upload'?'上传':'下载')+'</strong><small>'+new Date(x.time).toLocaleString()+(x.note?' · '+escapeHtml(x.note):'')+'</small></div><div class="amount">'+mb(x.amount)+'</div></div>').join('')||'<div class="empty">还没有记录，添加第一笔吧。</div>';
   if(pct>=100 && !sessionStorage.getItem('alert100')){alert('本月估算流量已达到预算的 '+pct.toFixed(0)+'%');sessionStorage.setItem('alert100','1')}
   else if(pct>=80 && !sessionStorage.getItem('alert80')){alert('提醒：本月估算流量已达到预算的 '+pct.toFixed(0)+'%');sessionStorage.setItem('alert80','1')}
@@ -104,8 +105,9 @@
     samples.push(performance.now()-start);
    }
    const sorted=samples.slice().sort((a,b)=>a-b),median=sorted[2],avg=samples.reduce((a,b)=>a+b,0)/samples.length;
-   const quality=median<80?'响应很快':median<180?'响应正常':median<350?'响应偏慢':'响应较慢';
-   latencyResult.textContent='测试完成：中位响应 '+Math.round(median)+' ms · 平均 '+Math.round(avg)+' ms · '+quality+'。这是网页请求往返时间，不是 ICMP Ping。';
+   const quality=median<80?'优秀':median<180?'良好':median<350?'一般':'较慢';
+   const result={median:Math.round(median),avg:Math.round(avg),score:quality,time:Date.now()};state.tests=[...(state.tests||[]),result].slice(-30);save();render();
+   latencyResult.textContent='测试完成：中位响应 '+result.median+' ms · 平均 '+result.avg+' ms · 网络响应评分：'+quality+'。这是网页请求往返时间，不是 ICMP Ping。';
   }catch(e){latencyResult.textContent='测试失败：当前网络可能拦截了测试地址，请稍后重试，或使用“完整测速”。';}
   finally{latencyButton.disabled=false;latencyButton.textContent='重新测试延迟';}
  });
